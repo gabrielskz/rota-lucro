@@ -7,16 +7,31 @@ const pricePerLiter = new Intl.NumberFormat("pt-BR", {
 });
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const month = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 const day = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+export const PLATFORM_LABELS = { uber: "Uber", "99": "99" } as const;
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const formatMoney = (value: number) => currency.format(value).replace("-", "−");
 export const formatFuelPrice = (value: number) => pricePerLiter.format(value);
+/** Valor médio, ou um traço quando não há dado para calcular. */
+export const formatRate = (value: number | null) => (value === null ? "—" : formatMoney(value));
+
+/** 510 minutos viram "8h30". */
+export function formatDuration(minutes: number) {
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)}h${rest ? String(rest).padStart(2, "0") : ""}`;
+}
+
 export const formatNumber = (value: number) => decimal.format(value);
 
 /** "2026-12" vira "Dezembro de 2026". */
 export const formatMonth = (value: string) => capitalize(month.format(new Date(`${value}-01T12:00:00Z`)));
+
+/** "2026-12" vira "dezembro". */
+export const formatMonthName = (value: string) => monthName.format(new Date(`${value}-01T12:00:00Z`));
 
 /** "2026-12-23" vira "Qua., 23/12" */
 export const formatDay = (value: string) => capitalize(day.format(new Date(`${value}T12:00:00Z`)));

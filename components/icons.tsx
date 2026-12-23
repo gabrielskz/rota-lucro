@@ -14,10 +14,6 @@ export function RoadIcon(props: IconProps) {
   return <BaseIcon {...props}><path d="m8 3-3 18M16 3l3 18M12 4v4M12 12v4M12 20v1"/></BaseIcon>;
 }
 
-export function TrashIcon(props: IconProps) {
-  return <BaseIcon {...props}><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></BaseIcon>;
-}
-
 export function XIcon(props: IconProps) {
   return <BaseIcon {...props}><path d="m6 6 12 12M18 6 6 18"/></BaseIcon>;
 }
@@ -48,4 +44,8 @@ export function UserIcon(props: IconProps) {
 
 export function AlertIcon(props: IconProps) {
   return <BaseIcon {...props}><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></BaseIcon>;
+}
+
+export function PencilIcon(props: IconProps) {
+  return <BaseIcon {...props}><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></BaseIcon>;
 }

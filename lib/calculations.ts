@@ -1,3 +1,4 @@
+import { shiftMonth } from "./format";
 import type { DailyEntry } from "./types";
 
 /**
@@ -30,19 +31,57 @@ export function round(value: number, digits = 2) {
 }
 
 export function summarize(entries: DailyEntry[]) {
-  const totals = { gross: 0, fuel: 0, profit: 0, kilometers: 0 };
+  const totals = { gross: 0, fuel: 0, profit: 0, kilometers: 0, minutes: 0 };
+  let timedProfit = 0;
   for (const entry of entries) {
     totals.gross += Number(entry.gross_revenue);
     totals.fuel += Number(entry.fuel_cost);
     totals.profit += Number(entry.net_profit);
     totals.kilometers += Number(entry.kilometers);
+    if (entry.worked_minutes) {
+      totals.minutes += entry.worked_minutes;
+      timedProfit += Number(entry.net_profit);
+    }
   }
-  // Dois lançamentos na mesma data (Uber e 99, por exemplo) são um único dia trabalhado.
-  const days = new Set(entries.map((entry) => entry.entry_date)).size;
-  return { ...totals, days };
+  return {
+    ...totals,
+    // Dois lançamentos na mesma data (Uber e 99, por exemplo) são um único dia trabalhado.
+    days: new Set(entries.map((entry) => entry.entry_date)).size,
+    profitPerKm: totals.kilometers > 0 ? totals.profit / totals.kilometers : null,
+    // Só entra o lucro dos lançamentos com horas; o dos outros inflaria a média.
+    profitPerHour: totals.minutes > 0 ? timedProfit / (totals.minutes / 60) : null,
+  };
 }
 
 export type Summary = ReturnType<typeof summarize>;
+
+/** Resumo de cada app usado no período; null reúne os lançamentos não separados. */
+export function totalsByPlatform(entries: DailyEntry[]) {
+  return (["uber", "99", null] as const)
+    .map((platform) => ({ platform, entries: entries.filter((entry) => (entry.platform ?? null) === platform) }))
+    .filter((group) => group.entries.length > 0)
+    .map((group) => ({ platform: group.platform, ...summarize(group.entries) }));
+}
+
+/**
+ * Compara o lucro do mês com o do anterior. No mês em andamento, compara só até o mesmo dia,
+ * porque um mês pela metade sempre pareceria pior que um completo.
+ */
+export function compareWithPreviousMonth(entries: DailyEntry[], month: string, today: string) {
+  const previous = shiftMonth(month, -1);
+  const untilDay = today.startsWith(month) ? today.slice(8) : null;
+  const inPeriod = (target: string) =>
+    entries.filter(
+      ({ entry_date }) => entry_date.startsWith(target) && (untilDay === null || entry_date.slice(8) <= untilDay),
+    );
+  const before = inPeriod(previous);
+  if (before.length === 0) return null;
+  return {
+    previous,
+    untilDay: untilDay === null ? null : Number(untilDay),
+    difference: round(summarize(inPeriod(month)).profit - summarize(before).profit),
+  };
+}
 
 export type DayTotal = Summary & { date: string };
 

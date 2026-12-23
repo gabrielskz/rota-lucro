@@ -1,40 +1,36 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { type FormErrors, previewEntry, validateEntry } from "@/lib/entry-form";
-import { formatMoney, formatNumber, today } from "@/lib/format";
+import { type FormErrors, formFromEntry, newForm, previewEntry, validateEntry } from "@/lib/entry-form";
+import { formatMoney, formatNumber } from "@/lib/format";
 import type { DailyEntry, EntryForm as FormValues } from "@/lib/types";
 import { useEntries } from "./entries-provider";
-import { Field } from "./field";
+import { DurationField, Field, PlatformField } from "./field";
 
-const typed = (value: number) => String(value).replace(".", ",");
-
-// Data, média e preço vêm preenchidos até a pessoa mexer neles.
-function defaults(latest?: DailyEntry): FormValues {
-  return {
-    entryDate: today(),
-    grossRevenue: "",
-    kilometers: "",
-    fuelEfficiency: latest ? typed(latest.fuel_efficiency) : "10",
-    fuelPrice: latest ? typed(latest.fuel_price) : "",
-  };
-}
-
-export function EntryForm() {
-  const { status, entries, addEntry } = useEntries();
+/** Registra um dia novo ou, com `entry`, altera um lançamento existente. */
+export function EntryForm({ entry, onSaved }: { entry?: DailyEntry; onSaved?: () => void }) {
+  const { status, entries, saveEntry } = useEntries();
+  // Só o que a pessoa mexeu; o resto acompanha a data de hoje e o último lançamento.
   const [edited, setEdited] = useState<Partial<FormValues>>({});
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
-  const form = { ...defaults(entries[0]), ...edited };
+  const [failed, setFailed] = useState(false);
+  const form = { ...(entry ? formFromEntry(entry) : newForm(entries[0])), ...edited };
   const preview = previewEntry(form);
 
-  const bind = (field: keyof FormValues) => ({
+  const change = (values: Partial<FormValues>) => {
+    setEdited((current) => ({ ...current, ...values }));
+    setErrors((current) => {
+      const next = { ...current };
+      for (const field of Object.keys(values) as (keyof FormValues)[]) delete next[field];
+      if ("minutes" in values) delete next.hours;
+      return next;
+    });
+  };
+  const bind = (field: Exclude<keyof FormValues, "platform">) => ({
     value: form[field],
     error: errors[field],
-    onChange: (value: string) => {
-      setEdited((current) => ({ ...current, [field]: value }));
-      setErrors((current) => ({ ...current, [field]: undefined }));
-    },
+    onChange: (value: string) => change({ [field]: value }),
   });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,25 +39,36 @@ export function EntryForm() {
     const result = validateEntry(form);
     if ("errors" in result) {
       setErrors(result.errors);
-      requestAnimationFrame(() => element.querySelector<HTMLElement>("[aria-invalid]")?.focus());
+      requestAnimationFrame(() => element.querySelector<HTMLElement>("[data-invalid='true'] input")?.focus());
       return;
     }
     setSaving(true);
-    const saved = await addEntry(result.values);
+    setFailed(false);
+    const saved = await saveEntry(result.values, entry);
     setSaving(false);
-    if (saved) setEdited({ fuelEfficiency: form.fuelEfficiency, fuelPrice: form.fuelPrice });
+    setFailed(!saved);
+    if (!saved) return;
+    setEdited({ fuelEfficiency: form.fuelEfficiency, fuelPrice: form.fuelPrice });
+    onSaved?.();
   }
 
-  return (
-    <form onSubmit={submit} noValidate className="panel p-5 lg:sticky lg:top-6">
-      <h1 className="text-xl font-semibold">Registrar dia</h1>
+  const label = entry ? "Salvar alterações" : "Salvar dia";
 
-      <div className="mt-4 grid grid-cols-2 items-start gap-x-3 gap-y-4">
+  return (
+    <form onSubmit={submit} noValidate className="mt-3">
+      <div className="grid grid-cols-2 items-start gap-x-3 gap-y-4">
+        <PlatformField value={form.platform} error={errors.platform} onChange={(platform) => change({ platform })} />
         <Field label="Data" type="date" {...bind("entryDate")} />
         <Field label="Faturamento" prefix="R$" inputMode="decimal" placeholder="350,00" autoComplete="off" {...bind("grossRevenue")} />
         <Field label="Distância" suffix="km" inputMode="decimal" placeholder="180" autoComplete="off" {...bind("kilometers")} />
+        <DurationField
+          hours={form.hours}
+          minutes={form.minutes}
+          error={errors.hours}
+          onChange={change}
+        />
         <Field label="Média do carro" suffix="km/L" inputMode="decimal" placeholder="10" autoComplete="off" {...bind("fuelEfficiency")} />
-        <Field label="Gasolina, por litro" prefix="R$" inputMode="decimal" placeholder="5,89" autoComplete="off" className="col-span-2" {...bind("fuelPrice")} />
+        <Field label="Gasolina, por litro" prefix="R$" inputMode="decimal" placeholder="5,89" autoComplete="off" {...bind("fuelPrice")} />
       </div>
 
       <dl className="mt-5 grid gap-1.5 border-t border-line pt-4">
@@ -77,8 +84,13 @@ export function EntryForm() {
         </div>
       </dl>
 
+      {failed && (
+        <p role="alert" className="mt-3 text-danger">
+          Não foi possível salvar. Verifique a internet e tente de novo.
+        </p>
+      )}
       <button disabled={saving || status === "loading"} className="button mt-4 w-full">
-        {saving ? "Salvando…" : status === "loading" ? "Carregando…" : "Salvar dia"}
+        {saving ? "Salvando…" : status === "loading" ? "Carregando…" : label}
       </button>
     </form>
   );

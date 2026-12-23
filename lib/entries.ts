@@ -66,6 +66,22 @@ export async function insertEntry(entry: DailyEntry, userId: string | null) {
   }
 }
 
+export async function updateEntry(entry: DailyEntry, userId: string | null) {
+  if (supabase && userId) {
+    const { data, error } = await supabase
+      .from("daily_entries")
+      .update({ ...entry, user_id: userId })
+      .eq("id", entry.id)
+      .eq("user_id", userId)
+      .select("id");
+    if (error) throw error;
+    // Sem erro e sem linha: o lançamento já foi excluído em outro aparelho.
+    if (data.length === 0) throw new Error("Lançamento não encontrado.");
+  } else {
+    updateLocalEntries((entries) => entries.map((item) => (item.id === entry.id ? entry : item)));
+  }
+}
+
 export async function removeEntry(id: string, userId: string | null) {
   if (supabase && userId) {
     const { error } = await supabase.from("daily_entries").delete().eq("id", id).eq("user_id", userId);
