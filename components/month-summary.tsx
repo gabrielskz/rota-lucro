@@ -1,7 +1,8 @@
 import type { Summary } from "@/lib/calculations";
 import { formatMoney, formatNumber } from "@/lib/format";
+import { MonthComparison } from "./month-comparison";
 
-export function MonthSummary({ totals }: { totals: Summary }) {
+export function MonthSummary({ month, totals }: { month: string; totals: Summary }) {
   const { gross, fuel, profit, kilometers, days } = totals;
   // Se a gasolina custou mais que o faturamento, ela ocupa a barra inteira.
   const fuelShare = gross > 0 ? Math.min(100, Math.round((fuel / gross) * 100)) : fuel > 0 ? 100 : 0;
@@ -13,6 +14,7 @@ export function MonthSummary({ totals }: { totals: Summary }) {
       <p className={`mt-2 text-[clamp(2.25rem,11vw,3rem)] leading-none font-semibold tracking-tight ${profit < 0 ? "text-danger" : ""}`}>
         {formatMoney(profit)}
       </p>
+      <MonthComparison month={month} className="mt-2" />
 
       {days > 0 && (
         <div className="mt-6">

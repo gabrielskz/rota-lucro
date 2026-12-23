@@ -8,7 +8,10 @@ O sistema registra os resultados de cada dia e apresenta um resumo mensal com fa
 
 - Cálculo automático do custo de combustível
 - Cálculo do lucro líquido diário
-- Registro e exclusão de lançamentos, com opção de desfazer
+- Registro, edição e exclusão de lançamentos, com opção de desfazer a exclusão
+- Separação entre Uber e 99, com comparação do lucro por km e por hora
+- Horas trabalhadas e lucro por hora
+- Lucro do mês comparado com o mesmo período do mês anterior
 - Histórico diário com filtro por mês
 - Resumo mensal de faturamento e despesas
 - Total de quilômetros e dias trabalhados (vários lançamentos na mesma data contam como um dia)
@@ -91,7 +94,7 @@ O projeto funciona sem Supabase utilizando o armazenamento local do navegador. P
 
 1. Crie um projeto no [Supabase](https://supabase.com).
 2. Abra o **SQL Editor**.
-3. Execute o arquivo [`supabase/schema.sql`](supabase/schema.sql).
+3. Execute o arquivo [`supabase/schema.sql`](supabase/schema.sql). Ele pode ser executado de novo ao atualizar o app: cria só o que falta e mantém os lançamentos.
 4. Verifique se o provedor de e-mail está habilitado em **Authentication > Providers**.
 5. Crie um arquivo `.env.local` baseado no `.env.example`.
 

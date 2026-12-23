@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { sortEntries } from "@/lib/calculations";
-import { createId, insertEntry, loadEntries, removeEntry } from "@/lib/entries";
+import { createId, insertEntry, loadEntries, removeEntry, updateEntry } from "@/lib/entries";
 import type { EntryValues } from "@/lib/entry-form";
 import { currentMonth } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
@@ -17,7 +17,8 @@ type EntriesContextValue = {
   month: string;
   monthEntries: DailyEntry[];
   setMonth: (month: string) => void;
-  addEntry: (values: EntryValues) => Promise<boolean>;
+  /** Cria um lançamento ou, com `original`, altera o existente. Retorna false se não conseguiu salvar. */
+  saveEntry: (values: EntryValues, original?: DailyEntry) => Promise<boolean>;
   deleteEntry: (entry: DailyEntry) => Promise<void>;
   reload: () => void;
 };
@@ -89,16 +90,21 @@ export function EntriesProvider({ children }: { children: React.ReactNode }) {
     return true;
   }
 
-  async function addEntry(values: EntryValues) {
-    const entry = { ...values, id: createId(), created_at: new Date().toISOString() };
-    const stored = await store(entry);
-    if (stored) {
-      setMonth(entry.entry_date.slice(0, 7));
-      showToast({ message: "Dia salvo." });
-    } else {
-      showToast({ kind: "error", message: "Não foi possível salvar. Seus dados continuam no formulário." });
+  async function saveEntry(values: EntryValues, original?: DailyEntry) {
+    if (original) {
+      const entry = { ...original, ...values };
+      try {
+        await updateEntry(entry, userId ?? null);
+      } catch {
+        return false;
+      }
+      setEntries((current) => sortEntries(current.map((item) => (item.id === entry.id ? entry : item))));
+    } else if (!(await store({ ...values, id: createId(), created_at: new Date().toISOString() }))) {
+      return false;
     }
-    return stored;
+    setMonth(values.entry_date.slice(0, 7));
+    showToast({ message: original ? "Alterações salvas." : "Dia salvo." });
+    return true;
   }
 
   async function deleteEntry(entry: DailyEntry) {
@@ -131,7 +137,7 @@ export function EntriesProvider({ children }: { children: React.ReactNode }) {
         month,
         monthEntries,
         setMonth,
-        addEntry,
+        saveEntry,
         deleteEntry,
         reload: () => setAttempt((current) => current + 1),
       }}

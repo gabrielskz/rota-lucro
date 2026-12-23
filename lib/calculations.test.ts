@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseDecimal, summarize, totalsByDay } from "./calculations";
-import { previewEntry, validateEntry } from "./entry-form";
-import { shiftMonth } from "./format";
-import type { DailyEntry } from "./types";
+import { compareWithPreviousMonth, parseDecimal, summarize, totalsByDay, totalsByPlatform } from "./calculations";
+import { formFromEntry, previewEntry, validateEntry } from "./entry-form";
+import { formatDuration, shiftMonth } from "./format";
+import type { DailyEntry, EntryForm } from "./types";
 
-const form = {
+const form: EntryForm = {
   entryDate: "2026-12-23",
+  platform: "uber",
+  hours: "8",
+  minutes: "30",
   grossRevenue: "350,00",
   kilometers: "180",
   fuelEfficiency: "10",
@@ -66,7 +69,7 @@ describe("resumo", () => {
   const entries = [entry("2026-12-02", 200, 60), entry("2026-12-01", 100, 60), entry("2026-12-02", 50, 60)];
 
   it("conta datas, e não lançamentos, como dias trabalhados", () => {
-    expect(summarize(entries)).toEqual({ gross: 350, fuel: 180, profit: 170, kilometers: 300, days: 2 });
+    expect(summarize(entries)).toMatchObject({ gross: 350, fuel: 180, profit: 170, kilometers: 300, days: 2 });
   });
 
   it("soma os lançamentos da mesma data", () => {
@@ -80,4 +83,73 @@ describe("resumo", () => {
 it("vira o ano ao trocar de mês", () => {
   expect(shiftMonth("2026-12", 1)).toBe("2027-01");
   expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+});
+
+describe("app e horas", () => {
+  const saved = (overrides: Partial<EntryForm>) => {
+    const result = validateEntry({ ...form, ...overrides });
+    return "values" in result ? result.values : result.errors;
+  };
+
+  it("grava o app e o tempo em minutos", () => {
+    expect(saved({})).toMatchObject({ platform: "uber", worked_minutes: 510 });
+    expect(saved({ platform: "both", hours: "", minutes: "" })).toMatchObject({ platform: null, worked_minutes: null });
+    expect(saved({ hours: "", minutes: "45" })).toMatchObject({ worked_minutes: 45 });
+  });
+
+  it("recusa app vazio e tempo impossível", () => {
+    expect(saved({ platform: "" })).toHaveProperty("platform", expect.any(String));
+    for (const [hours, minutes] of [["25", ""], ["8", "60"], ["0", "0"], ["oi", ""]]) {
+      expect(saved({ hours, minutes })).toEqual({ hours: expect.any(String) });
+    }
+  });
+
+  it("reabre o lançamento com os mesmos valores", () => {
+    const values = saved({ fuelPrice: "5,899" }) as Omit<DailyEntry, "id" | "created_at">;
+    const result = validateEntry(formFromEntry({ ...values, id: "1", created_at: "" }));
+    expect(result).toEqual({ values });
+  });
+
+  it("calcula o lucro por hora só com os lançamentos que têm horas", () => {
+    const entries = [{ ...entry("2026-12-01", 260, 60), worked_minutes: 480 }, entry("2026-12-02", 900, 60)];
+    expect(summarize(entries).profitPerHour).toBe(25);
+    expect(summarize([entries[1]]).profitPerHour).toBeNull();
+  });
+
+  it("separa os totais por app", () => {
+    const entries = [
+      { ...entry("2026-12-01", 260, 60), platform: "uber" as const },
+      { ...entry("2026-12-01", 160, 60), platform: "99" as const },
+      entry("2026-11-01", 100, 60),
+    ];
+    expect(totalsByPlatform(entries).map((group) => [group.platform, group.profitPerKm])).toEqual([
+      ["uber", 2],
+      ["99", 1],
+      [null, 0.4],
+    ]);
+  });
+
+  it("escreve a duração", () => {
+    expect([480, 510, 485].map(formatDuration)).toEqual(["8h", "8h30", "8h05"]);
+  });
+});
+
+describe("comparação com o mês anterior", () => {
+  const entries = [entry("2026-11-05", 160, 60), entry("2026-11-28", 560, 60), entry("2026-12-03", 210, 60)];
+
+  it("compara o mês em andamento só até o mesmo dia", () => {
+    expect(compareWithPreviousMonth(entries, "2026-12", "2026-12-23")).toEqual({
+      previous: "2026-11",
+      untilDay: 23,
+      difference: 50,
+    });
+  });
+
+  it("compara meses encerrados por inteiro", () => {
+    expect(compareWithPreviousMonth(entries, "2026-12", "2027-01-10")).toMatchObject({ untilDay: null, difference: -450 });
+  });
+
+  it("não compara sem dados no mês anterior", () => {
+    expect(compareWithPreviousMonth(entries, "2026-11", "2026-12-23")).toBeNull();
+  });
 });

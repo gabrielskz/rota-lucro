@@ -1,8 +1,9 @@
 import { calculateFuelCost, parseDecimal, round } from "./calculations";
+import { today } from "./format";
 import type { DailyEntry, EntryForm } from "./types";
 
 export type EntryValues = Omit<DailyEntry, "id" | "user_id" | "created_at">;
-export type NumericField = Exclude<keyof EntryForm, "entryDate">;
+type NumericField = "grossRevenue" | "kilometers" | "fuelEfficiency" | "fuelPrice";
 export type FormErrors = Partial<Record<keyof EntryForm, string>>;
 
 // Limites e casas decimais acompanham as colunas de supabase/schema.sql.
@@ -13,7 +14,47 @@ const FIELDS: Record<NumericField, { grouping: boolean; digits: number; max: num
   fuelPrice: { grouping: false, digits: 3, max: 999 },
 };
 
-export function readField(form: EntryForm, field: NumericField) {
+const typed = (value: number) => String(value).replace(".", ",");
+
+/** Formulário de um dia novo: média e preço vêm do último lançamento. */
+export function newForm(latest?: DailyEntry): EntryForm {
+  return {
+    entryDate: today(),
+    platform: "",
+    grossRevenue: "",
+    kilometers: "",
+    hours: "",
+    minutes: "",
+    fuelEfficiency: latest ? typed(latest.fuel_efficiency) : "10",
+    fuelPrice: latest ? typed(latest.fuel_price) : "",
+  };
+}
+
+export function formFromEntry(entry: DailyEntry): EntryForm {
+  const minutes = entry.worked_minutes ?? 0;
+  return {
+    entryDate: entry.entry_date,
+    platform: entry.platform ?? "both",
+    grossRevenue: Number(entry.gross_revenue).toFixed(2).replace(".", ","),
+    kilometers: typed(entry.kilometers),
+    hours: minutes ? String(Math.floor(minutes / 60)) : "",
+    minutes: minutes % 60 ? String(minutes % 60) : "",
+    fuelEfficiency: typed(entry.fuel_efficiency),
+    fuelPrice: typed(entry.fuel_price),
+  };
+}
+
+/** Horas são opcionais: null quando vazias, undefined quando inválidas. */
+function readMinutes(form: EntryForm) {
+  const hours = form.hours.trim();
+  const minutes = form.minutes.trim();
+  if (!hours && !minutes) return null;
+  if (!/^\d*$/.test(hours) || !/^\d*$/.test(minutes) || Number(minutes) > 59) return undefined;
+  const total = Number(hours) * 60 + Number(minutes);
+  return total > 0 && total <= 24 * 60 ? total : undefined;
+}
+
+function readField(form: EntryForm, field: NumericField) {
   const { grouping, digits } = FIELDS[field];
   const value = parseDecimal(form[field], { grouping });
   return value === null ? null : round(value, digits);
@@ -35,6 +76,10 @@ export function validateEntry(form: EntryForm): { values: EntryValues } | { erro
   const errors: FormErrors = {};
   if (!/^20\d{2}-\d{2}-\d{2}$/.test(form.entryDate)) errors.entryDate = "Escolha uma data válida.";
 
+  if (!form.platform) errors.platform = "Escolha o app.";
+  const minutes = readMinutes(form);
+  if (minutes === undefined) errors.hours = "Máximo de 24 h, com minutos até 59.";
+
   for (const field of Object.keys(FIELDS) as NumericField[]) {
     const { max, allowZero } = FIELDS[field];
     const value = readField(form, field);
@@ -43,12 +88,14 @@ export function validateEntry(form: EntryForm): { values: EntryValues } | { erro
     else if (value === 0 && !allowZero) errors[field] = "Precisa ser maior que zero.";
     else if (value > max) errors[field] = "Valor alto demais. Confira.";
   }
-  if (Object.keys(errors).length > 0) return { errors };
+  if (minutes === undefined || Object.keys(errors).length > 0) return { errors };
 
   const { fuel, profit } = previewEntry(form);
   return {
     values: {
       entry_date: form.entryDate,
+      platform: form.platform === "uber" || form.platform === "99" ? form.platform : null,
+      worked_minutes: minutes,
       gross_revenue: readField(form, "grossRevenue")!,
       kilometers: readField(form, "kilometers")!,
       fuel_efficiency: readField(form, "fuelEfficiency")!,
