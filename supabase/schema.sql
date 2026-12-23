@@ -17,23 +17,27 @@ create index if not exists daily_entries_user_date_idx
 
 alter table public.daily_entries enable row level security;
 
+-- Só quem está logado acessa a tabela; as políticas abaixo limitam cada pessoa aos próprios registros.
+revoke all on public.daily_entries from anon, authenticated;
+grant select, insert, update, delete on public.daily_entries to authenticated;
+
 drop policy if exists "Users can read their own entries" on public.daily_entries;
 create policy "Users can read their own entries"
-  on public.daily_entries for select
-  using (auth.uid() = user_id);
+  on public.daily_entries for select to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can create their own entries" on public.daily_entries;
 create policy "Users can create their own entries"
-  on public.daily_entries for insert
-  with check (auth.uid() = user_id);
+  on public.daily_entries for insert to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update their own entries" on public.daily_entries;
 create policy "Users can update their own entries"
-  on public.daily_entries for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  on public.daily_entries for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can delete their own entries" on public.daily_entries;
 create policy "Users can delete their own entries"
-  on public.daily_entries for delete
-  using (auth.uid() = user_id);
+  on public.daily_entries for delete to authenticated
+  using ((select auth.uid()) = user_id);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MonthlyReports } from "@/components/monthly-reports";
+import { ReportsScreen } from "@/components/reports-screen";
 
 export const metadata: Metadata = {
   title: "Relatórios mensais | Rota Lucro",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ReportsPage() {
-  return <MonthlyReports />;
+  return <ReportsScreen />;
 }

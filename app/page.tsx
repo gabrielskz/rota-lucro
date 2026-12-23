@@ -1,5 +1,5 @@
-import { Dashboard } from "@/components/dashboard";
+import { HomeScreen } from "@/components/home-screen";
 
 export default function Home() {
-  return <Dashboard />;
+  return <HomeScreen />;
 }

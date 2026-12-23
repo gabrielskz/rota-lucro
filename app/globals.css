@@ -1,128 +1,177 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --ink: #101312;
-  --surface: #171b19;
-  --line: rgba(255, 255, 255, 0.09);
-  --muted: #9aa29e;
-  --lime: #c8f135;
-  --cream: #f5f3ea;
+  color-scheme: light dark;
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --sunken: #f0f2ed;
+  --line: #e1e5dd;
+  --control: #8a938c;
+  --ink: #151917;
+  --muted: #59625c;
+  --profit: #477209;
+  --fuel: #8b948e;
+  --danger: #b3261e;
+  --action: #151917;
+  --on-action: #ffffff;
 }
 
-* {
-  box-sizing: border-box;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101312;
+    --surface: #181c1a;
+    --sunken: #212624;
+    --line: #2b312e;
+    --control: #6b756f;
+    --ink: #f1f3ee;
+    --muted: #a0a9a3;
+    --profit: #c8f135;
+    --fuel: #6f7a73;
+    --danger: #ff8d80;
+    --action: #c8f135;
+    --on-action: #101312;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
-  overflow-x: hidden;
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-profit: var(--profit);
+  --color-fuel: var(--fuel);
+  --color-danger: var(--danger);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  width: 100%;
-  overflow-x: hidden;
-  background:
-    radial-gradient(circle at 88% 2%, rgba(200, 241, 53, 0.09), transparent 24rem),
-    radial-gradient(circle at 4% 38%, rgba(76, 124, 246, 0.06), transparent 28rem),
-    var(--ink);
-  color: var(--cream);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  a,
+  select {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--profit);
+    outline-offset: 2px;
+  }
 }
 
-button,
-input {
-  font: inherit;
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+  }
+
+  /* 16px evita que o iPhone dê zoom na página ao tocar no campo. */
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding-inline: 0.875rem;
+    border: 1px solid var(--control);
+    border-radius: 0.625rem;
+    background: var(--surface);
+    font-size: 1rem;
+  }
+
+  .field:focus-within {
+    border-color: var(--profit);
+    box-shadow: 0 0 0 1px var(--profit);
+  }
+
+  .field[data-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  .field input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    outline: none;
+  }
+
+  .field input::placeholder {
+    color: var(--muted);
+    opacity: 0.7;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+    border-radius: 0.625rem;
+    background: var(--action);
+    color: var(--on-action);
+    font-weight: 600;
+  }
+
+  .button:hover {
+    opacity: 0.88;
+  }
+
+  .button:disabled {
+    cursor: wait;
+    opacity: 0.55;
+  }
+
+  .button-quiet {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+  }
 }
 
-button {
-  -webkit-tap-highlight-color: transparent;
+/* O input nativo fica invisível sobre a data formatada: no iPhone ele ignora largura e alinhamento. */
+.date-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
-input[type="date"],
-input[type="month"] {
-  color-scheme: dark;
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  height: 3rem;
-}
-
-input[type="date"]::-webkit-date-and-time-value,
-input[type="month"]::-webkit-date-and-time-value {
-  margin: 0;
-  min-height: 1.25rem;
-  text-align: left;
-}
-
-.date-picker-input {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: transparent;
-  color: transparent;
-}
-
-.date-picker-input::-webkit-calendar-picker-indicator {
+.date-input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  margin: 0;
   cursor: pointer;
-  opacity: 0;
 }
 
-::selection {
-  background: var(--lime);
-  color: var(--ink);
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
 }
 
-.card {
-  border: 1px solid var(--line);
-  background: rgba(23, 27, 25, 0.82);
-  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(16px);
-}
-
-.field {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.045);
-  padding: 0.85rem 0.95rem;
-  color: var(--cream);
-  outline: none;
-  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
-}
-
-.field:focus {
-  border-color: rgba(200, 241, 53, 0.6);
-  background: rgba(255, 255, 255, 0.065);
-  box-shadow: 0 0 0 3px rgba(200, 241, 53, 0.08);
-}
-
-.field::placeholder {
-  color: #6f7773;
-}
-
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
-}
-
-@keyframes enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-enter {
-  animation: enter 420ms ease both;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
