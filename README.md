@@ -8,11 +8,12 @@ O sistema registra os resultados de cada dia e apresenta um resumo mensal com fa
 
 - Cálculo automático do custo de combustível
 - Cálculo do lucro líquido diário
-- Registro e exclusão de lançamentos
+- Registro e exclusão de lançamentos, com opção de desfazer
 - Histórico diário com filtro por mês
 - Resumo mensal de faturamento e despesas
-- Total de quilômetros e dias trabalhados
-- Gráfico de gasto com combustível versus lucro
+- Total de quilômetros e dias trabalhados (vários lançamentos na mesma data contam como um dia)
+- Relatório com lucro por dia, médias diárias e valores por quilômetro
+- Tema claro ou escuro, conforme o aparelho
 - Autenticação e sincronização com Supabase
 - Armazenamento local quando o Supabase não está configurado
 - Interface responsiva para celular e computador
@@ -53,7 +54,7 @@ Lucro líquido:        R$ 243,98
 
 ### Pré-requisitos
 
-- Node.js 20 ou superior
+- Node.js 20.9 ou superior
 - npm
 
 Clone o repositório, acesse a pasta e instale as dependências:
@@ -64,6 +65,14 @@ npm run dev
 ```
 
 A aplicação ficará disponível em [http://localhost:3000](http://localhost:3000).
+
+### Verificações
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+```
 
 ### PowerShell no Windows
 
