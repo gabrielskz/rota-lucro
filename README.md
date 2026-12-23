@@ -9,7 +9,8 @@ O sistema registra os resultados de cada dia e apresenta um resumo mensal com fa
 - Cálculo automático do custo de combustível
 - Cálculo do lucro líquido diário
 - Registro, edição e exclusão de lançamentos, com opção de desfazer a exclusão
-- Separação entre Uber e 99, com comparação do lucro por km e por hora
+- Separação entre Uber e 99, inclusive no mesmo dia: um valor para cada app e um só total de km
+- Comparação do faturamento, do lucro, do lucro por km e por hora de cada app
 - Horas trabalhadas e lucro por hora
 - Lucro do mês comparado com o mesmo período do mês anterior
 - Histórico diário com filtro por mês

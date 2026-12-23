@@ -7,6 +7,8 @@ import type { DailyEntry, EntryForm } from "./types";
 const form: EntryForm = {
   entryDate: "2026-12-23",
   platform: "uber",
+  uberRevenue: "",
+  otherRevenue: "",
   hours: "8",
   minutes: "30",
   grossRevenue: "350,00",
@@ -93,7 +95,7 @@ describe("app e horas", () => {
 
   it("grava o app e o tempo em minutos", () => {
     expect(saved({})).toMatchObject({ platform: "uber", worked_minutes: 510 });
-    expect(saved({ platform: "both", hours: "", minutes: "" })).toMatchObject({ platform: null, worked_minutes: null });
+    expect(saved({ hours: "", minutes: "" })).toMatchObject({ worked_minutes: null });
     expect(saved({ hours: "", minutes: "45" })).toMatchObject({ worked_minutes: 45 });
   });
 
@@ -114,6 +116,33 @@ describe("app e horas", () => {
     const entries = [{ ...entry("2026-12-01", 260, 60), worked_minutes: 480 }, entry("2026-12-02", 900, 60)];
     expect(summarize(entries).profitPerHour).toBe(25);
     expect(summarize([entries[1]]).profitPerHour).toBeNull();
+  });
+
+  it("soma os dois apps com um só km", () => {
+    const both = { platform: "both", grossRevenue: "", uberRevenue: "200", otherRevenue: "150,50" } as const;
+    const values = saved(both);
+    expect(values).toMatchObject({ platform: null, gross_revenue: 350.5, uber_revenue: 200, net_profit: 244.48 });
+    expect(saved({ ...both, otherRevenue: "" })).toEqual({ otherRevenue: expect.any(String) });
+
+    const reopened = formFromEntry({ ...(values as DailyEntry), id: "1", created_at: "" });
+    expect(reopened).toMatchObject({ platform: "both", uberRevenue: "200,00", otherRevenue: "150,50" });
+    expect(validateEntry(reopened)).toEqual({ values });
+  });
+
+  it("deixa corrigir um lançamento antigo sem escolher o app", () => {
+    const old = entry("2026-10-07", 300, 60);
+    expect(validateEntry(formFromEntry(old), old)).toHaveProperty("values.platform", null);
+    expect(validateEntry(formFromEntry(old))).toHaveProperty("errors.platform");
+  });
+
+  it("reparte o dia com os dois apps sem inventar km de cada um", () => {
+    const shared = { ...entry("2026-12-01", 300, 60), uber_revenue: 200 };
+    expect(totalsByPlatform([shared])).toEqual([
+      { platform: "uber", gross: 200, profit: 160, profitPerKm: null, profitPerHour: null },
+      { platform: "99", gross: 100, profit: 80, profitPerKm: null, profitPerHour: null },
+    ]);
+    const uberOnly = { ...entry("2026-12-02", 260, 60), platform: "uber" as const };
+    expect(totalsByPlatform([shared, uberOnly])[0]).toMatchObject({ gross: 460, profit: 360, profitPerKm: 2 });
   });
 
   it("separa os totais por app", () => {

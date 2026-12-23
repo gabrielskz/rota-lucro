@@ -15,7 +15,9 @@ create table if not exists public.daily_entries (
 -- Colunas adicionadas depois da primeira versão. Ficam vazias nos lançamentos antigos.
 alter table public.daily_entries
   add column if not exists platform text check (platform in ('uber', '99')),
-  add column if not exists worked_minutes integer check (worked_minutes between 1 and 1440);
+  add column if not exists worked_minutes integer check (worked_minutes between 1 and 1440),
+  -- Parte da Uber nos dias com os dois apps; o restante de gross_revenue é da 99.
+  add column if not exists uber_revenue numeric(12, 2) check (uber_revenue >= 0 and uber_revenue <= gross_revenue);
 
 create index if not exists daily_entries_user_date_idx
   on public.daily_entries (user_id, entry_date desc);
