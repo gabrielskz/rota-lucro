@@ -1,3 +1,5 @@
+import type { DailyEntry } from "./types";
+
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const pricePerLiter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -11,6 +13,18 @@ const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "U
 const day = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 export const PLATFORM_LABELS = { uber: "Uber", "99": "99" } as const;
+
+/** App do lançamento, ou null nos antigos, que não separavam. */
+export function platformLabel(entry: DailyEntry) {
+  if (entry.platform) return PLATFORM_LABELS[entry.platform];
+  return entry.uber_revenue == null ? null : "Uber e 99";
+}
+
+/** Quanto veio de cada app num dia com os dois. */
+export function splitLabel(entry: DailyEntry) {
+  if (entry.platform || entry.uber_revenue == null) return null;
+  return `Uber ${formatMoney(entry.uber_revenue)} · 99 ${formatMoney(entry.gross_revenue - entry.uber_revenue)}`;
+}
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

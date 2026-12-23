@@ -1,5 +1,8 @@
 import { shiftMonth } from "./format";
-import type { DailyEntry } from "./types";
+import type { DailyEntry, Platform } from "./types";
+
+const UBER: Platform = "uber";
+const NINETY_NINE: Platform = "99";
 
 /**
  * Lê um número digitado no padrão brasileiro. Retorna null quando o texto não é um número,
@@ -55,12 +58,40 @@ export function summarize(entries: DailyEntry[]) {
 
 export type Summary = ReturnType<typeof summarize>;
 
-/** Resumo de cada app usado no período; null reúne os lançamentos não separados. */
-export function totalsByPlatform(entries: DailyEntry[]) {
-  return (["uber", "99", null] as const)
-    .map((platform) => ({ platform, entries: entries.filter((entry) => (entry.platform ?? null) === platform) }))
-    .filter((group) => group.entries.length > 0)
-    .map((group) => ({ platform: group.platform, ...summarize(group.entries) }));
+export type PlatformTotals = {
+  platform: Platform | null;
+  gross: number;
+  profit: number;
+  profitPerKm: number | null;
+  profitPerHour: number | null;
+};
+
+/**
+ * Totais de cada app. Num dia com os dois, o faturamento de cada um é o informado e a gasolina é
+ * dividida na mesma proporção. Lucro por km e por hora usam só os dias de um app: num dia com os
+ * dois não se sabe quantos km e horas foram de cada um. `null` reúne o que nunca foi separado.
+ */
+export function totalsByPlatform(entries: DailyEntry[]): PlatformTotals[] {
+  const isSplit = (entry: DailyEntry) => !entry.platform && entry.uber_revenue != null;
+  const split = entries.filter(isSplit);
+
+  return [UBER, NINETY_NINE, null].flatMap((platform) => {
+    const own = entries.filter((entry) => !isSplit(entry) && (entry.platform ?? null) === platform);
+    const shares = platform === null ? [] : split;
+    if (own.length + shares.length === 0) return [];
+
+    const totals = summarize(own);
+    for (const entry of shares) {
+      const uber = Number(entry.uber_revenue);
+      const gross = Number(entry.gross_revenue);
+      const part = platform === UBER ? uber : gross - uber;
+      totals.gross += part;
+      // Dia sem faturamento nenhum: a gasolina fica metade para cada.
+      totals.profit += part - Number(entry.fuel_cost) * (gross > 0 ? part / gross : 0.5);
+    }
+    const { gross, profit, profitPerKm, profitPerHour } = totals;
+    return [{ platform, gross: round(gross), profit: round(profit), profitPerKm, profitPerHour }];
+  });
 }
 
 /**

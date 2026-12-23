@@ -1,4 +1,4 @@
-import { formatDay, formatDuration, formatFuelPrice, formatMoney, formatNumber, PLATFORM_LABELS } from "@/lib/format";
+import { formatDay, formatDuration, formatFuelPrice, formatMoney, formatNumber, platformLabel, splitLabel } from "@/lib/format";
 import type { DailyEntry } from "@/lib/types";
 import { PencilIcon } from "./icons";
 
@@ -13,10 +13,11 @@ export function EntryList({ entries, onEdit }: { entries: DailyEntry[]; onEdit?:
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-medium">
                 {formatDay(entry.entry_date)}
-                {entry.platform && <span className="text-muted"> · {PLATFORM_LABELS[entry.platform]}</span>}
+                {platformLabel(entry) && <span className="text-muted"> · {platformLabel(entry)}</span>}
               </p>
               <p className={`text-lg font-semibold tabular-nums ${profitClass(entry)}`}>{formatMoney(entry.net_profit)}</p>
             </div>
+            {splitLabel(entry) && <p className="mt-0.5 text-sm text-muted">{splitLabel(entry)}</p>}
             <p className="mt-0.5 text-sm text-muted">
               {formatMoney(entry.gross_revenue)} − {formatMoney(entry.fuel_cost)} de gasolina
             </p>
@@ -62,12 +63,15 @@ export function EntryTable({ entries }: { entries: DailyEntry[] }) {
         {entries.map((entry) => (
           <tr key={entry.id} className="text-right [&>td]:py-3">
             <td className="text-left font-medium">{formatDay(entry.entry_date)}</td>
-            <td className="text-left">{entry.platform ? PLATFORM_LABELS[entry.platform] : "—"}</td>
+            <td className="text-left">{platformLabel(entry) ?? "—"}</td>
             <td>{formatNumber(entry.kilometers)} km</td>
             <td>{entry.worked_minutes ? formatDuration(entry.worked_minutes) : "—"}</td>
             <td>{formatNumber(entry.fuel_efficiency)} km/L</td>
             <td>{formatFuelPrice(entry.fuel_price)}</td>
-            <td>{formatMoney(entry.gross_revenue)}</td>
+            <td>
+              {formatMoney(entry.gross_revenue)}
+              {splitLabel(entry) && <span className="block text-sm text-muted">{splitLabel(entry)}</span>}
+            </td>
             <td>{formatMoney(entry.fuel_cost)}</td>
             <td className={`font-semibold ${profitClass(entry)}`}>{formatMoney(entry.net_profit)}</td>
           </tr>
